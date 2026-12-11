@@ -1,12 +1,9 @@
-name: Build and deploy
+name: Deploy
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    # Daily rebuild so future-dated posts publish on their date
-    - cron: '17 4 * * *'
 
 permissions:
   contents: read
@@ -18,26 +15,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp -r index.html style.css script.js fonts.css fonts portrait.jpg talman_aarne_cv.pdf CNAME _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
